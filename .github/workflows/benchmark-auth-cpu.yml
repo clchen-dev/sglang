@@ -1,0 +1,42 @@
+name: Benchmark authentication on Linux CPU
+
+on:
+  push:
+    branches: [ci/benchmark-auth-62368]
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HF_HUB_OFFLINE: "1"
+      PYTHONPATH: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8716e9db201545df156b3e307f62d4a62d43b866
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu \
+            torch==2.15.0 torchvision==0.29.2
+      - name: Install benchmark dependencies
+        run: |
+          python -m pip install \
+            aiohttp anthropic blake3 compressed-tensors==0.18.0 datasets distro \
+            einops fastapi gguf grpcio interegular llguidance meteorjson \
+            mistral_common msgspec numpy openai==2.8.0 openai-harmony==0.0.4 \
+            partial_json_parser pillow prometheus-client psutil pybase64 pydantic \
+            python-multipart pyzmq requests scipy sentencepiece setproctitle \
+            soundfile tabulate tiktoken tokenizers==0.23.2 transformers==5.19.0 \
+            uvicorn uvloop watchfiles xgrammar==0.2.9 xxhash zstandard
+      - name: Run the batch benchmark regression suite
+        run: |
+          git rev-parse HEAD
+          python test/registered/unit/bench/test_server_batch_dp_listeners.py -v
